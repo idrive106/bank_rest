@@ -1,0 +1,551 @@
+openapi: 3.0.3
+info:
+  title: Bank Cards REST API
+  description: API для управления банковскими картами
+  version: 1.0.0
+  contact:
+    name: Bank Cards API Support
+    email: support@bank.com
+
+servers:
+  - url: http://localhost:8080
+    description: Локальный сервер разработки
+
+tags:
+  - name: Аутентификация
+    description: API для аутентификации пользователей
+  - name: Карты
+    description: API для управления банковскими картами
+  - name: Пользователи
+    description: API для управления пользователями
+
+paths:
+  /api/auth/login:
+    post:
+      tags:
+        - Аутентификация
+      summary: Вход в систему
+      description: Аутентификация пользователя и получение JWT токена
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Успешная аутентификация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JwtResponse'
+        '401':
+          description: Неверные учетные данные
+        '400':
+          description: Ошибка валидации
+
+  /api/auth/register:
+    post:
+      tags:
+        - Аутентификация
+      summary: Регистрация нового пользователя
+      description: Публичная регистрация нового пользователя с ролью USER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Пользователь успешно зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Ошибка валидации или пользователь уже существует
+
+  /api/cards:
+    get:
+      tags:
+        - Карты
+      summary: Получить список карт
+      description: Получение списка карт с фильтрацией и пагинацией
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [ACTIVE, BLOCKED, EXPIRED]
+        - name: cardholderName
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            default: id
+      responses:
+        '200':
+          description: Список карт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponsePage'
+        '401':
+          description: Не авторизован
+        '403':
+          description: Доступ запрещён
+
+    post:
+      tags:
+        - Карты
+      summary: Создать карту
+      description: Создание новой банковской карты (только для администратора)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardRequest'
+      responses:
+        '201':
+          description: Карта создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponse'
+        '400':
+          description: Ошибка валидации
+        '401':
+          description: Не авторизован
+        '403':
+          description: Доступ запрещён
+
+  /api/cards/{id}:
+    get:
+      tags:
+        - Карты
+      summary: Получить карту по ID
+      description: Получение информации о карте по её идентификатору
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Информация о карте
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponse'
+        '404':
+          description: Карта не найдена
+        '401':
+          description: Не авторизован
+
+    delete:
+      tags:
+        - Карты
+      summary: Удалить карту
+      description: Удаление карты (только для администратора)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Карта удалена
+        '401':
+          description: Не авторизован
+        '403':
+          description: Доступ запрещён
+        '404':
+          description: Карта не найдена
+
+  /api/cards/{id}/status:
+    put:
+      tags:
+        - Карты
+      summary: Изменить статус карты
+      description: Изменение статуса карты (активна, заблокирована)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: status
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [ACTIVE, BLOCKED, EXPIRED]
+      responses:
+        '200':
+          description: Статус изменён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponse'
+        '400':
+          description: Ошибка валидации
+        '401':
+          description: Не авторизован
+        '404':
+          description: Карта не найдена
+
+  /api/cards/transfer:
+    post:
+      tags:
+        - Карты
+      summary: Перевод между своими картами
+      description: Перевод средств между картами одного пользователя
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '200':
+          description: Перевод выполнен успешно
+        '400':
+          description: Ошибка валидации или недостаточно средств
+        '401':
+          description: Не авторизован
+        '404':
+          description: Карта не найдена
+
+  /api/users:
+    get:
+      tags:
+        - Пользователи
+      summary: Получить всех пользователей
+      description: Получение списка всех пользователей (только для администратора)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список пользователей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '401':
+          description: Не авторизован
+        '403':
+          description: Доступ запрещён
+
+    post:
+      tags:
+        - Пользователи
+      summary: Создать пользователя
+      description: Создание нового пользователя (только для администратора)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+      responses:
+        '201':
+          description: Пользователь создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Ошибка валидации
+        '401':
+          description: Не авторизован
+        '403':
+          description: Доступ запрещён
+
+  /api/users/{id}:
+    get:
+      tags:
+        - Пользователи
+      summary: Получить пользователя по ID
+      description: Получение информации о пользователе по его идентификатору
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Информация о пользователе
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: Пользователь не найден
+        '401':
+          description: Не авторизован
+        '403':
+          description: Доступ запрещён
+
+    delete:
+      tags:
+        - Пользователи
+      summary: Удалить пользователя
+      description: Удаление пользователя по идентификатору
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Пользователь удалён
+        '401':
+          description: Не авторизован
+        '403':
+          description: Доступ запрещён
+        '404':
+          description: Пользователь не найден
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT токен авторизации
+
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          example: admin
+        password:
+          type: string
+          format: password
+          example: admin
+
+    RegisterRequest:
+      type: object
+      required:
+        - username
+        - password
+        - email
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          example: newuser
+        password:
+          type: string
+          format: password
+          minLength: 6
+          example: password123
+        email:
+          type: string
+          format: email
+          example: user@example.com
+
+    JwtResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        type:
+          type: string
+          example: Bearer
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+
+    CardRequest:
+      type: object
+      required:
+        - cardNumber
+        - cardholderName
+        - expiryDate
+      properties:
+        cardNumber:
+          type: string
+          pattern: '^\d{16}$'
+          example: '1234567890123456'
+        cardholderName:
+          type: string
+          example: 'IVAN IVANOV'
+        expiryDate:
+          type: string
+          format: date
+          example: '2025-12-31'
+        balance:
+          type: number
+          format: decimal
+          example: 1000.00
+
+    CardResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        maskedCardNumber:
+          type: string
+          example: '**** **** **** 3456'
+        cardholderName:
+          type: string
+        expiryDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [ACTIVE, BLOCKED, EXPIRED]
+        balance:
+          type: number
+          format: decimal
+        ownerId:
+          type: integer
+        ownerUsername:
+          type: string
+
+    CardResponsePage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardResponse'
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        size:
+          type: integer
+        number:
+          type: integer
+
+    TransferRequest:
+      type: object
+      required:
+        - fromCardId
+        - toCardId
+        - amount
+      properties:
+        fromCardId:
+          type: integer
+        toCardId:
+          type: integer
+        amount:
+          type: number
+          format: decimal
+          minimum: 0.01
+
+    UserRequest:
+      type: object
+      required:
+        - username
+        - password
+        - email
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+        password:
+          type: string
+          minLength: 6
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            type: string
+            enum: [ADMIN, USER]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+                enum: [ADMIN, USER]
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
+        validationErrors:
+          type: object
+          additionalProperties:
+            type: string

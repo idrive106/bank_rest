@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+    
+    <!--
+        Восстанавливает пользователя admin и его роль независимо от предыдущих изменений.
+        Пароль: admin (BCrypt hash должен совпадать с PasswordEncoder в SecurityConfig).
+    -->
+    <changeSet id="007-reset-admin-user" author="system">
+        <sql>
+            -- Обновляем/создаём пользователя admin
+            INSERT INTO users (username, password, email)
+            VALUES ('admin', '$2a$10$.TtQJ4J7VgTQ8Yw.m4mLseN71pG4lPKEBKWnphGrhv4TjTx.p9oXW', 'admin@bank.com')
+            ON CONFLICT (username) DO UPDATE
+            SET password = EXCLUDED.password,
+                email = EXCLUDED.email;
+
+            -- Гарантируем наличие роли ADMIN
+            INSERT INTO roles (name)
+            VALUES ('ADMIN')
+            ON CONFLICT (name) DO NOTHING;
+
+            -- Связываем admin с ролью ADMIN
+            INSERT INTO user_roles (user_id, role_id)
+            SELECT u.id, r.id
+            FROM users u, roles r
+            WHERE u.username = 'admin' AND r.name = 'ADMIN'
+            ON CONFLICT (user_id, role_id) DO NOTHING;
+        </sql>
+    </changeSet>
+    
+</databaseChangeLog>
+
