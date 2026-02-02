@@ -32,9 +32,12 @@ public class CardController {
     
     @PostMapping
     @Operation(summary = "Создать карту", description = "Создание новой банковской карты")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<CardResponse> createCard(@Valid @RequestBody CardRequest request, Authentication authentication) {
-        Long userId = getUserIdFromAuthentication(authentication);
+    @PreAuthorize("hasAuthority('ADMIN')")
+    public ResponseEntity<CardResponse> createCard(
+            @Valid @RequestBody CardRequest request,
+            @RequestParam(required = false) Long ownerId,
+            Authentication authentication) {
+        Long userId = (ownerId != null) ? ownerId : getUserIdFromAuthentication(authentication);
         CardResponse response = cardService.createCard(request, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -44,7 +47,7 @@ public class CardController {
     public ResponseEntity<CardResponse> getCardById(@PathVariable Long id, Authentication authentication) {
         Long userId = getUserIdFromAuthentication(authentication);
         boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a.getAuthority().equals("ADMIN"));
         CardResponse response = cardService.getCardById(id, userId, isAdmin);
         return ResponseEntity.ok(response);
     }
@@ -60,7 +63,7 @@ public class CardController {
             Authentication authentication) {
         Long userId = getUserIdFromAuthentication(authentication);
         boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a.getAuthority().equals("ADMIN"));
         
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy));
         Page<CardResponse> cards = cardService.getUserCards(userId, status, cardholderName, pageable, isAdmin);
@@ -75,14 +78,14 @@ public class CardController {
             Authentication authentication) {
         Long userId = getUserIdFromAuthentication(authentication);
         boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a.getAuthority().equals("ADMIN"));
         CardResponse response = cardService.updateCardStatus(id, status, userId, isAdmin);
         return ResponseEntity.ok(response);
     }
     
     @DeleteMapping("/{id}")
     @Operation(summary = "Удалить карту", description = "Удаление карты (только для администратора)")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<Void> deleteCard(@PathVariable Long id) {
         cardService.deleteCard(id, null, true);
         return ResponseEntity.noContent().build();
@@ -90,7 +93,7 @@ public class CardController {
     
     @PostMapping("/transfer")
     @Operation(summary = "Перевод между своими картами", description = "Перевод средств между картами одного пользователя")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasAuthority('USER')")
     public ResponseEntity<String> transfer(@Valid @RequestBody TransferRequest request, Authentication authentication) {
         Long userId = getUserIdFromAuthentication(authentication);
         cardService.transferBetweenOwnCards(request.getFromCardId(), request.getToCardId(), request.getAmount(), userId);

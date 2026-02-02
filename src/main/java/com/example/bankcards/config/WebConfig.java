@@ -11,27 +11,22 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // Обслуживание статических ресурсов из папки frontend
+
         registry.addResourceHandler("/**")
-                .addResourceLocations("file:./frontend/", "classpath:/static/");
-        
-        // Обслуживание специфичных ресурсов
+                .addResourceLocations("classpath:/static/");
+
         registry.addResourceHandler("/css/**")
-                .addResourceLocations("file:./frontend/css/", "classpath:/static/css/");
-                
+                .addResourceLocations("classpath:/static/css/");
+
         registry.addResourceHandler("/js/**")
-                .addResourceLocations("file:./frontend/js/", "classpath:/static/js/");
-                
+                .addResourceLocations("classpath:/static/js/");
+
         registry.addResourceHandler("/images/**", "/img/**")
-                .addResourceLocations("file:./frontend/images/", "file:./frontend/img/", "classpath:/static/images/", "classpath:/static/img/");
+                .addResourceLocations("classpath:/static/images/", "classpath:/static/img/");
     }
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        // Маршрут для главной страницы.
-        // Остальные HTML-страницы (dashboard.html, register.html и т.п.)
-        // отдаются как статические ресурсы без дополнительного форварда,
-        // чтобы избежать рекурсивных переадресаций и 500 ошибок.
         registry.addViewController("/").setViewName("forward:/index.html");
     }
 

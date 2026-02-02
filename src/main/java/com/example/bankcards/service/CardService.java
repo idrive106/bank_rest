@@ -34,7 +34,7 @@ public class CardService {
         
         String encryptedCardNumber = CardEncryptionUtil.encrypt(request.getCardNumber());
         
-        // Проверка на дубликат
+
         List<Card> existingCards = cardRepository.findByOwnerId(ownerId);
         for (Card card : existingCards) {
             String decrypted = CardEncryptionUtil.decrypt(card.getEncryptedCardNumber());
@@ -51,7 +51,7 @@ public class CardService {
         card.setBalance(request.getBalance() != null ? request.getBalance() : java.math.BigDecimal.ZERO);
         card.setOwner(owner);
         
-        // Проверка срока действия
+
         if (card.getExpiryDate().isBefore(LocalDate.now())) {
             card.setStatus(CardStatus.EXPIRED);
         }
@@ -99,7 +99,7 @@ public class CardService {
             throw new BadRequestException("Пользователь может только блокировать карту");
         }
         
-        // Проверка срока действия
+
         if (card.getExpiryDate().isBefore(LocalDate.now())) {
             card.setStatus(CardStatus.EXPIRED);
         } else {

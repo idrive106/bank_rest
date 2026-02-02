@@ -52,7 +52,6 @@ public class AuthService {
         userRequest.setUsername(request.getUsername());
         userRequest.setPassword(request.getPassword());
         userRequest.setEmail(request.getEmail());
-        // Роли не устанавливаем - UserService установит USER по умолчанию
         userRequest.setRoles(null);
         
         return userService.createUser(userRequest);

@@ -28,11 +28,12 @@ public class JwtTokenProvider {
         String username = authentication.getName();
         String authorities = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
+                .map(auth -> auth.startsWith("ROLE_") ? auth.substring(5) : auth) // Убираем префикс ROLE_
                 .collect(Collectors.joining(","));
-        
+
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + jwtExpiration);
-        
+
         return Jwts.builder()
                 .subject(username)
                 .claim("authorities", authorities)

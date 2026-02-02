@@ -34,6 +34,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String authorities = extractAuthorities(jwt);
                 
                 List<SimpleGrantedAuthority> authorityList = Arrays.stream(authorities.split(","))
+                        .filter(auth -> !auth.isEmpty()) // Фильтруем пустые строки
                         .map(SimpleGrantedAuthority::new)
                         .collect(Collectors.toList());
                 
@@ -66,7 +67,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     .parseSignedClaims(token)
                     .getPayload();
             Object authoritiesObj = claims.get("authorities");
-            return authoritiesObj != null ? authoritiesObj.toString() : "";
+            String authoritiesStr = authoritiesObj != null ? authoritiesObj.toString() : "";
+
+            if (authoritiesStr.contains("ROLE_")) {
+                return authoritiesStr.replace("ROLE_", "");
+            }
+            return authoritiesStr;
         } catch (Exception e) {
             return "";
         }

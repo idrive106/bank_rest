@@ -109,8 +109,9 @@ const API = {
         return await apiRequest(`/cards/${id}`);
     },
     
-    async createCard(cardData) {
-        return await apiRequest('/cards', {
+    async createCard(cardData, ownerId) {
+        const endpoint = ownerId ? `/cards?ownerId=${ownerId}` : '/cards';
+        return await apiRequest(endpoint, {
             method: 'POST',
             body: JSON.stringify(cardData),
         });

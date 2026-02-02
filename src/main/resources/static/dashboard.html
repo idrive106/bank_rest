@@ -26,6 +26,71 @@
                 <p class="text-white-50">Добро пожаловать в систему управления банковскими картами</p>
             </div>
         </div>
+
+        <!-- Блок для администратора: управление пользователями и их картами -->
+        <div class="row mt-4" id="adminSection" style="display: none;">
+            <!-- Список пользователей -->
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">Пользователи</h5>
+                        <p class="text-white-50">Выберите пользователя для просмотра и управления его картами.</p>
+                        <ul class="list-group" id="usersList">
+                            <!-- Пользователи будут подгружены через JS -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Карточки выбранного пользователя -->
+            <div class="col-md-8 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title" id="selectedUserTitle">Карты пользователя</h5>
+                        <div id="userCardsSection" class="mb-3" style="display: none;">
+                            <p class="text-white-50" id="selectedUserInfo"></p>
+
+                            <!-- Форма создания новой карты -->
+                            <form id="createCardForm" class="row g-2 mb-3">
+                                <div class="col-md-4">
+                                    <input type="text" class="form-control form-control-sm" id="cardNumber" placeholder="Номер карты (16 цифр)" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="text" class="form-control form-control-sm" id="cardholderName" placeholder="Имя владельца" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="date" class="form-control form-control-sm" id="expiryDate" required>
+                                </div>
+                                <div class="col-md-2 d-grid">
+                                    <button type="submit" class="btn btn-primary btn-sm">Создать карту</button>
+                                </div>
+                            </form>
+
+                            <!-- Список карт -->
+                            <div class="table-responsive">
+                                <table class="table table-dark table-striped table-sm align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Номер</th>
+                                            <th>Статус</th>
+                                            <th>Баланс</th>
+                                            <th>Действия</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cardsTableBody">
+                                        <!-- Карты будут подгружены через JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div id="adminHint" class="text-white-50">
+                            Выберите пользователя слева, чтобы просмотреть его карты.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

@@ -61,7 +61,7 @@ class CardControllerTest {
     }
     
     @Test
-    @WithMockUser(roles = "ADMIN", username = "admin")
+    @WithMockUser(authorities = "ADMIN", username = "admin")
     void testCreateCard_Success() throws Exception {
         CardRequest cardRequest = new CardRequest();
         cardRequest.setCardNumber("1234567890123456");
@@ -80,7 +80,7 @@ class CardControllerTest {
         user.setUsername("admin");
         
         when(userService.getUserByUsername("admin")).thenReturn(user);
-        when(cardService.createCard(any(CardRequest.class), anyLong())).thenReturn(cardResponse);
+        when(cardService.createCard(any(CardRequest.class), eq(1L))).thenReturn(cardResponse);
         
         mockMvc.perform(post("/api/cards")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -157,16 +157,21 @@ class CardControllerTest {
     }
     
     @Test
-    @WithMockUser(roles = "ADMIN", username = "admin")
+    @WithMockUser(authorities = "ADMIN", username = "admin")
     void testDeleteCard_Success() throws Exception {
-        doNothing().when(cardService).deleteCard(1L, null, true);
+        User admin = new User();
+        admin.setId(1L);
+        admin.setUsername("admin");
+        
+        when(userService.getUserByUsername("admin")).thenReturn(admin);
+        doNothing().when(cardService).deleteCard(1L, 1L, true);
         
         mockMvc.perform(delete("/api/cards/1"))
                 .andExpect(status().isNoContent());
     }
     
     @Test
-    @WithMockUser(roles = "USER", username = "user")
+    @WithMockUser(authorities = "USER", username = "user")
     void testTransfer_Success() throws Exception {
         TransferRequest transferRequest = new TransferRequest();
         transferRequest.setFromCardId(1L);
@@ -178,7 +183,7 @@ class CardControllerTest {
         user.setUsername("user");
         
         when(userService.getUserByUsername("user")).thenReturn(user);
-        doNothing().when(cardService).transferBetweenOwnCards(anyLong(), anyLong(), any(), anyLong());
+        doNothing().when(cardService).transferBetweenOwnCards(anyLong(), anyLong(), any(), eq(1L));
         
         mockMvc.perform(post("/api/cards/transfer")
                 .contentType(MediaType.APPLICATION_JSON)
