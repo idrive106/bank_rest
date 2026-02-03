@@ -105,7 +105,7 @@ class CardControllerTest {
         user.setUsername("user");
         
         when(userService.getUserByUsername("user")).thenReturn(user);
-        when(cardService.getUserCards(eq(1L), isNull(), isNull(), any(), eq(false))).thenReturn(cardPage);
+        when(cardService.getUserCards(eq(1L), isNull(), isNull(), eq(1L), any(), eq(false))).thenReturn(cardPage);
         
         mockMvc.perform(get("/api/cards")
                 .param("page", "0")
@@ -172,7 +172,7 @@ class CardControllerTest {
     
     @Test
     @WithMockUser(authorities = "USER", username = "user")
-    void testTransfer_Success() throws Exception {
+    void testTransferToAnyCard_Success() throws Exception {
         TransferRequest transferRequest = new TransferRequest();
         transferRequest.setFromCardId(1L);
         transferRequest.setToCardId(2L);
@@ -183,9 +183,9 @@ class CardControllerTest {
         user.setUsername("user");
         
         when(userService.getUserByUsername("user")).thenReturn(user);
-        doNothing().when(cardService).transferBetweenOwnCards(anyLong(), anyLong(), any(), eq(1L));
+        doNothing().when(cardService).transferToAnyCard(anyLong(), anyLong(), any(), eq(1L));
         
-        mockMvc.perform(post("/api/cards/transfer")
+        mockMvc.perform(post("/api/cards/transfer-to-card")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(transferRequest)))
                 .andExpect(status().isOk());

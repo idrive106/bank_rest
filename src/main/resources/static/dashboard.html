@@ -27,6 +27,44 @@
             </div>
         </div>
 
+        <!-- Раздел для собственных карт пользователя -->
+        <div class="row mt-4" id="userCardsSectionMain">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Мои карты</h5>
+                        
+                        <!-- Карточки собственных карт -->
+                        <div id="ownCardsContainer">
+                            <!-- Карточки карт будут подгружены через JS -->
+                        </div>
+                        
+                        <!-- Таблица собственных карт -->
+                        <div class="table-responsive mt-3" id="ownCardsTable" style="display: none;">
+                            <table class="table table-dark table-striped table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Номер</th>
+                                        <th>Статус</th>
+                                        <th>Баланс</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ownCardsTableBody">
+                                    <!-- Карты будут подгружены через JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="mt-2">
+                            <button id="ownToggleViewBtn" class="btn btn-outline-light btn-sm">Вид таблицы</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Блок для администратора: управление пользователями и их картами -->
         <div class="row mt-4" id="adminSection" style="display: none;">
             <!-- Список пользователей -->
@@ -58,16 +96,24 @@
                                 <div class="col-md-3">
                                     <input type="text" class="form-control form-control-sm" id="cardholderName" placeholder="Имя владельца" required>
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-2">
                                     <input type="date" class="form-control form-control-sm" id="expiryDate" required>
                                 </div>
-                                <div class="col-md-2 d-grid">
-                                    <button type="submit" class="btn btn-primary btn-sm">Создать карту</button>
+                                <div class="col-md-2">
+                                    <input type="number" class="form-control form-control-sm" id="initialBalance" placeholder="Баланс" step="0.01" min="0">
+                                </div>
+                                <div class="col-md-1 d-grid">
+                                    <button type="submit" class="btn btn-primary btn-sm">Создать</button>
                                 </div>
                             </form>
 
-                            <!-- Список карт -->
-                            <div class="table-responsive">
+                            <!-- Карточки карт -->
+                            <div id="cardsContainer">
+                                <!-- Карточки карт будут подгружены через JS -->
+                            </div>
+                            
+                            <!-- Таблица карт (для сравнения) -->
+                            <div class="table-responsive mt-3" id="cardsTable" style="display: none;">
                                 <table class="table table-dark table-striped table-sm align-middle">
                                     <thead>
                                         <tr>
@@ -82,6 +128,10 @@
                                         <!-- Карты будут подгружены через JS -->
                                     </tbody>
                                 </table>
+                            </div>
+                            
+                            <div class="mt-2">
+                                <button id="toggleViewBtn" class="btn btn-outline-light btn-sm">Вид таблицы</button>
                             </div>
                         </div>
                         <div id="adminHint" class="text-white-50">

@@ -161,10 +161,10 @@ class CardServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
         Page<Card> cardPage = new PageImpl<>(List.of(testCard), pageable, 1);
         
-        when(cardRepository.findByOwnerIdWithFilters(1L, CardStatus.ACTIVE, "IVAN", pageable))
+        when(cardRepository.findAll(pageable))
                 .thenReturn(cardPage);
         
-        Page<CardResponse> result = cardService.getUserCards(1L, CardStatus.ACTIVE, "IVAN", pageable, false);
+        Page<CardResponse> result = cardService.getUserCards(1L, CardStatus.ACTIVE, "IVAN", null, pageable, false);
         
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
@@ -212,7 +212,37 @@ class CardServiceTest {
     }
     
     @Test
-    void testTransferBetweenOwnCards_Success() {
+    void testGetCardsForTransfer_Admin() {
+        testCard.setEncryptedCardNumber(com.example.bankcards.util.CardEncryptionUtil.encrypt("1234567890123456"));
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Card> cardPage = new PageImpl<>(List.of(testCard), pageable, 1);
+        
+        when(cardRepository.findAll(pageable)).thenReturn(cardPage);
+        
+        Page<CardResponse> result = cardService.getCardsForTransfer(1L, pageable, true); // isAdmin = true
+        
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        verify(cardRepository, times(1)).findAll(pageable);
+    }
+    
+    @Test
+    void testGetCardsForTransfer_NonAdmin() {
+        testCard.setEncryptedCardNumber(com.example.bankcards.util.CardEncryptionUtil.encrypt("1234567890123456"));
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Card> cardPage = new PageImpl<>(List.of(testCard), pageable, 1);
+        
+        when(cardRepository.findAll(pageable)).thenReturn(cardPage);
+        
+        Page<CardResponse> result = cardService.getCardsForTransfer(1L, pageable, false); // isAdmin = false
+        
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        verify(cardRepository, times(1)).findAll(pageable);
+    }
+    
+    @Test
+    void testTransferToAnyCard_Success() {
         Card fromCard = new Card();
         fromCard.setId(1L);
         fromCard.setOwner(testUser);
@@ -226,10 +256,10 @@ class CardServiceTest {
         toCard.setBalance(new BigDecimal("500.00"));
         
         when(cardRepository.findByIdAndOwnerId(1L, 1L)).thenReturn(Optional.of(fromCard));
-        when(cardRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.of(toCard));
+        when(cardRepository.findById(2L)).thenReturn(Optional.of(toCard));
         when(cardRepository.save(any(Card.class))).thenReturn(fromCard, toCard);
         
-        cardService.transferBetweenOwnCards(1L, 2L, new BigDecimal("100.00"), 1L);
+        cardService.transferToAnyCard(1L, 2L, new BigDecimal("100.00"), 1L);
         
         verify(cardRepository, times(2)).save(any(Card.class));
         assertEquals(new BigDecimal("900.00"), fromCard.getBalance());
@@ -237,7 +267,7 @@ class CardServiceTest {
     }
     
     @Test
-    void testTransferBetweenOwnCards_InsufficientFunds() {
+    void testTransferToAnyCard_InsufficientFunds() {
         Card fromCard = new Card();
         fromCard.setId(1L);
         fromCard.setOwner(testUser);
@@ -251,26 +281,70 @@ class CardServiceTest {
         toCard.setBalance(new BigDecimal("500.00"));
         
         when(cardRepository.findByIdAndOwnerId(1L, 1L)).thenReturn(Optional.of(fromCard));
-        when(cardRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.of(toCard));
+        when(cardRepository.findById(2L)).thenReturn(Optional.of(toCard));
         
         assertThrows(BadRequestException.class, () -> {
-            cardService.transferBetweenOwnCards(1L, 2L, new BigDecimal("100.00"), 1L);
+            cardService.transferToAnyCard(1L, 2L, new BigDecimal("100.00"), 1L);
         });
     }
     
     @Test
-    void testTransferBetweenOwnCards_SameCard() {
+    void testTransferToAnyCard_SameCard() {
         assertThrows(BadRequestException.class, () -> {
-            cardService.transferBetweenOwnCards(1L, 1L, new BigDecimal("100.00"), 1L);
+            cardService.transferToAnyCard(1L, 1L, new BigDecimal("100.00"), 1L);
         });
     }
     
     @Test
-    void testTransferBetweenOwnCards_CardNotFound() {
+    void testTransferToAnyCard_CardNotFound() {
         when(cardRepository.findByIdAndOwnerId(1L, 1L)).thenReturn(Optional.empty());
         
         assertThrows(ResourceNotFoundException.class, () -> {
-            cardService.transferBetweenOwnCards(1L, 2L, new BigDecimal("100.00"), 1L);
+            cardService.transferToAnyCard(1L, 2L, new BigDecimal("100.00"), 1L);
+        });
+    }
+    
+    @Test
+    void testTransferToAnyCard_FromCardNotActive() {
+        Card fromCard = new Card();
+        fromCard.setId(1L);
+        fromCard.setOwner(testUser);
+        fromCard.setStatus(CardStatus.BLOCKED); // Не активна
+        fromCard.setBalance(new BigDecimal("1000.00"));
+        
+        Card toCard = new Card();
+        toCard.setId(2L);
+        toCard.setOwner(testUser);
+        toCard.setStatus(CardStatus.ACTIVE);
+        toCard.setBalance(new BigDecimal("500.00"));
+        
+        when(cardRepository.findByIdAndOwnerId(1L, 1L)).thenReturn(Optional.of(fromCard));
+        when(cardRepository.findById(2L)).thenReturn(Optional.of(toCard));
+        
+        assertThrows(BadRequestException.class, () -> {
+            cardService.transferToAnyCard(1L, 2L, new BigDecimal("100.00"), 1L);
+        });
+    }
+    
+    @Test
+    void testTransferToAnyCard_ToCardNotActive() {
+        Card fromCard = new Card();
+        fromCard.setId(1L);
+        fromCard.setOwner(testUser);
+        fromCard.setStatus(CardStatus.ACTIVE);
+        fromCard.setBalance(new BigDecimal("1000.00"));
+        
+        Card toCard = new Card();
+        toCard.setId(2L);
+        toCard.setOwner(testUser);
+        toCard.setStatus(CardStatus.BLOCKED); // Не активна
+        toCard.setBalance(new BigDecimal("500.00"));
+        
+        when(cardRepository.findByIdAndOwnerId(1L, 1L)).thenReturn(Optional.of(fromCard));
+        when(cardRepository.findById(2L)).thenReturn(Optional.of(toCard));
+        
+        assertThrows(BadRequestException.class, () -> {
+            cardService.transferToAnyCard(1L, 2L, new BigDecimal("100.00"), 1L);
         });
     }
 }

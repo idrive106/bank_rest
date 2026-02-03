@@ -3,6 +3,7 @@ package com.example.bankcards.controller;
 import com.example.bankcards.dto.CardRequest;
 import com.example.bankcards.dto.CardResponse;
 import com.example.bankcards.dto.TransferRequest;
+import com.example.bankcards.dto.TransferResponse;
 import com.example.bankcards.entity.Card.CardStatus;
 import com.example.bankcards.service.CardService;
 import com.example.bankcards.service.UserService;
@@ -57,6 +58,7 @@ public class CardController {
     public ResponseEntity<Page<CardResponse>> getCards(
             @RequestParam(required = false) CardStatus status,
             @RequestParam(required = false) String cardholderName,
+            @RequestParam(required = false) Long ownerId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "id") String sortBy,
@@ -65,8 +67,14 @@ public class CardController {
         boolean isAdmin = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ADMIN"));
         
+
+        if (isAdmin && ownerId != null) {
+        } else if (!isAdmin) {
+            ownerId = userId;
+        }
+        
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy));
-        Page<CardResponse> cards = cardService.getUserCards(userId, status, cardholderName, pageable, isAdmin);
+        Page<CardResponse> cards = cardService.getUserCards(userId, status, cardholderName, ownerId, pageable, isAdmin);
         return ResponseEntity.ok(cards);
     }
     
@@ -91,13 +99,31 @@ public class CardController {
         return ResponseEntity.noContent().build();
     }
     
-    @PostMapping("/transfer")
-    @Operation(summary = "Перевод между своими картами", description = "Перевод средств между картами одного пользователя")
-    @PreAuthorize("hasAuthority('USER')")
-    public ResponseEntity<String> transfer(@Valid @RequestBody TransferRequest request, Authentication authentication) {
+
+    @GetMapping("/for-transfer")
+    @Operation(summary = "Получить список карт для перевода", description = "Получение списка карт с ограниченной информацией для выбора получателя перевода")
+    public ResponseEntity<Page<CardResponse>> getCardsForTransfer(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "100") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            Authentication authentication) {
         Long userId = getUserIdFromAuthentication(authentication);
-        cardService.transferBetweenOwnCards(request.getFromCardId(), request.getToCardId(), request.getAmount(), userId);
-        return ResponseEntity.ok("Перевод выполнен успешно");
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ADMIN"));
+        
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy));
+        Page<CardResponse> cards = cardService.getCardsForTransfer(userId, pageable, isAdmin);
+        return ResponseEntity.ok(cards);
+    }
+
+    @PostMapping("/transfer-to-card")
+    @Operation(summary = "Перевод на произвольную карту", description = "Перевод средств на любую карту в системе")
+    public ResponseEntity<?> transferToAnyCard(@Valid @RequestBody TransferRequest request, Authentication authentication) {
+        Long userId = getUserIdFromAuthentication(authentication);
+        System.out.println("Получен запрос на перевод: fromCardId=" + request.getFromCardId() + ", toCardId=" + request.getToCardId() + ", amount=" + request.getAmount() + ", userId=" + userId);
+        cardService.transferToAnyCard(request.getFromCardId(), request.getToCardId(), request.getAmount(), userId);
+        System.out.println("Перевод успешно выполнен");
+        return ResponseEntity.ok(new TransferResponse("Перевод выполнен успешно", request.getFromCardId(), request.getToCardId(), request.getAmount()));
     }
     
     private Long getUserIdFromAuthentication(Authentication authentication) {

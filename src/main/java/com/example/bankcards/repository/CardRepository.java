@@ -18,8 +18,19 @@ public interface CardRepository extends JpaRepository<Card, Long> {
     
     @Query("SELECT c FROM Card c WHERE c.owner.id = :ownerId AND " +
            "(:status IS NULL OR c.status = :status) AND " +
-           "(:cardholderName IS NULL OR LOWER(c.cardholderName) LIKE LOWER(CONCAT('%', :cardholderName, '%')))")
+           "(:cardholderName IS NULL OR c.cardholderName LIKE %:cardholderName%)")
     Page<Card> findByOwnerIdWithFilters(
+        @Param("ownerId") Long ownerId,
+        @Param("status") CardStatus status,
+        @Param("cardholderName") String cardholderName,
+        Pageable pageable
+    );
+    
+    @Query("SELECT c FROM Card c WHERE " +
+           "(:ownerId IS NULL OR c.owner.id = :ownerId) AND " +
+           "(:status IS NULL OR c.status = :status) AND " +
+           "(:cardholderName IS NULL OR c.cardholderName LIKE %:cardholderName%)")
+    Page<Card> findByOwnerIdAndFilters(
         @Param("ownerId") Long ownerId,
         @Param("status") CardStatus status,
         @Param("cardholderName") String cardholderName,

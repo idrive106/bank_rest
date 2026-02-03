@@ -136,6 +136,19 @@ const API = {
         });
     },
     
+    async transferToAnyCard(transferData) {
+        return await apiRequest('/cards/transfer-to-card', {
+            method: 'POST',
+            body: JSON.stringify(transferData),
+        });
+    },
+    
+    async getCardsForTransfer(params = {}) {
+        const queryString = new URLSearchParams(params).toString();
+        const endpoint = `/cards/for-transfer${queryString ? `?${queryString}` : ''}`;
+        return await apiRequest(endpoint);
+    },
+    
     // Пользователи (только для ADMIN)
     async getUsers(params = {}) {
         const queryString = new URLSearchParams(params).toString();

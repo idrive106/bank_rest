@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -71,19 +70,64 @@ public class CardService {
         return mapToResponse(card);
     }
     
-    public Page<CardResponse> getUserCards(Long userId, CardStatus status, String cardholderName, Pageable pageable, boolean isAdmin) {
+    public Page<CardResponse> getUserCards(Long userId, CardStatus status, String cardholderName, Long ownerId, Pageable pageable, boolean isAdmin) {
         Page<Card> cards;
         if (isAdmin) {
-            if (status != null) {
+            if (ownerId != null) {
+                cards = cardRepository.findByOwnerIdWithFilters(ownerId, status, cardholderName, pageable);
+            } else if (status != null) {
                 cards = cardRepository.findAllByStatus(status, pageable);
             } else {
                 cards = cardRepository.findAll(pageable);
             }
         } else {
-            cards = cardRepository.findByOwnerIdWithFilters(userId, status, cardholderName, pageable);
+            // Для обычных пользователей: если ownerId равен userId или null - возвращаем соответствующие карты
+            if (ownerId != null && !ownerId.equals(userId)) {
+                // Пользователь не может просматривать чужие карты напрямую
+                cards = cardRepository.findByOwnerIdWithFilters(userId, status, cardholderName, pageable);
+            } else if (ownerId == null) {
+                // Если ownerId null, пользователь может получить все карты (для выбора получателя перевода)
+                cards = cardRepository.findAll(pageable);
+            } else {
+                // Пользователь запрашивает свои карты
+                cards = cardRepository.findByOwnerIdWithFilters(userId, status, cardholderName, pageable);
+            }
         }
         
         return cards.map(this::mapToResponse);
+    }
+    
+    // Метод для получения карт для перевода - с ограниченной информацией
+    public Page<CardResponse> getCardsForTransfer(Long userId, Pageable pageable, boolean isAdmin) {
+        Page<Card> cards;
+        if (isAdmin) {
+            // Администратор может видеть все карты
+            cards = cardRepository.findAll(pageable);
+        } else {
+            // Обычный пользователь может видеть все карты в системе для перевода
+            cards = cardRepository.findAll(pageable);
+        }
+        
+        // Возвращаем только ограниченную информацию для перевода
+        return cards.map(this::mapToResponseForTransfer);
+    }
+    
+    // Метод для маппинга карт с ограниченной информацией (для перевода)
+    private CardResponse mapToResponseForTransfer(Card card) {
+        String decrypted = CardEncryptionUtil.decrypt(card.getEncryptedCardNumber());
+        String masked = CardEncryptionUtil.maskCardNumber(decrypted);
+        
+        CardResponse response = new CardResponse();
+        response.setId(card.getId());
+        response.setMaskedCardNumber(masked);
+        response.setCardholderName(card.getCardholderName());
+        response.setExpiryDate(card.getExpiryDate());
+        response.setStatus(card.getStatus());
+        // Не включаем баланс для безопасности
+        response.setBalance(null);
+        response.setOwnerId(card.getOwner().getId());
+        response.setOwnerUsername(card.getOwner().getUsername());
+        return response;
     }
     
     @Transactional
@@ -122,8 +166,10 @@ public class CardService {
         cardRepository.delete(card);
     }
     
+
+    
     @Transactional
-    public void transferBetweenOwnCards(Long fromCardId, Long toCardId, java.math.BigDecimal amount, Long userId) {
+    public void transferToAnyCard(Long fromCardId, Long toCardId, java.math.BigDecimal amount, Long userId) {
         if (fromCardId.equals(toCardId)) {
             throw new BadRequestException("Нельзя переводить на ту же карту");
         }
@@ -131,8 +177,8 @@ public class CardService {
         Card fromCard = cardRepository.findByIdAndOwnerId(fromCardId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Карта отправителя не найдена или не принадлежит вам"));
         
-        Card toCard = cardRepository.findByIdAndOwnerId(toCardId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Карта получателя не найдена или не принадлежит вам"));
+        Card toCard = cardRepository.findById(toCardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Карта получателя не найдена"));
         
         if (fromCard.getStatus() != CardStatus.ACTIVE) {
             throw new BadRequestException("Карта отправителя не активна");
